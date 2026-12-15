@@ -1,0 +1,44 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Frontend
+node_modules/
+.next/
+out/
+dist/
+build/
+
+# Uploaded documents and generated data
+uploads/
+data/
+storage/
+*.faiss
+*.index
+*.pkl
+
+# AI models
+*.gguf
+*.safetensors
+*.bin
+
+# Logs
+*.log
+
+# macOS and editors
+.DS_Store
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.bak
+ai-service/documents/
