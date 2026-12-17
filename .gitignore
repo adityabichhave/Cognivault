@@ -42,3 +42,6 @@ storage/
 *.tmp
 *.bak
 ai-service/documents/
+
+# Local Python environments
+ai-service/venv312/
