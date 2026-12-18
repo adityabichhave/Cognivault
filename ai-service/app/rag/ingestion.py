@@ -1,7 +1,7 @@
 from pathlib import Path
 import json
 
-from app.document.pdf_processor import extract_text_from_pdf
+from app.document.pdf_processor import extract_pages_from_pdf
 from app.document.docx_processor import extract_text_from_docx
 from app.document.image_processor import extract_text_from_image
 from app.document.audio_processor import extract_text_from_audio
@@ -46,34 +46,45 @@ class DocumentIngestion:
         extension = path.suffix.lower()
 
         if extension == ".pdf":
-            text = extract_text_from_pdf(str(path))
-        elif extension == ".docx":
-            text = extract_text_from_docx(str(path))
-        elif extension in [".png", ".jpg", ".jpeg", ".bmp", ".tiff"]:
-            text = extract_text_from_image(str(path))
-        elif extension in [".mp3", ".wav", ".m4a", ".flac"]:
-            text = extract_text_from_audio(str(path))
+            pages = extract_pages_from_pdf(str(path))
+            page_chunks = [
+                (chunk, page["page"])
+                for page in pages
+                for chunk in split_text(page["text"])
+                if chunk.strip()
+            ]
         else:
-            raise ValueError(f"Unsupported file type: {extension}")
+            if extension == ".docx":
+                text = extract_text_from_docx(str(path))
+            elif extension in [".png", ".jpg", ".jpeg", ".bmp", ".tiff"]:
+                text = extract_text_from_image(str(path))
+            elif extension in [".mp3", ".wav", ".m4a", ".flac"]:
+                text = extract_text_from_audio(str(path))
+            else:
+                raise ValueError(f"Unsupported file type: {extension}")
 
-        if not text.strip():
-            raise ValueError("No text could be extracted from this file.")
+            if not text.strip():
+                raise ValueError("No text could be extracted from this file.")
 
-        text_chunks = [
-            chunk for chunk in split_text(text) if chunk.strip()
-        ]
+            page_chunks = [
+                (chunk, None)
+                for chunk in split_text(text)
+                if chunk.strip()
+            ]
 
-        if not text_chunks:
+        if not page_chunks:
             raise ValueError("No usable text chunks were created.")
 
+        text_chunks = [chunk for chunk, _ in page_chunks]
         embeddings = generate_embeddings(text_chunks)
         chunk_ids = []
 
-        for chunk in text_chunks:
+        for chunk, page_number in page_chunks:
             chunk_id = f"chunk_{self.next_chunk_id}"
             self.chunks[chunk_id] = {
                 "text": chunk,
-                "source": path.name
+                "source": path.name,
+                **({"page": page_number} if page_number is not None else {})
             }
             chunk_ids.append(chunk_id)
             self.next_chunk_id += 1
